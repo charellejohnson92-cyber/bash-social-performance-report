@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bash Social Performance — Competitor Benchmark &amp; Growth</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg: #F5F5F1;
+    --card: #FFFFFF;
+    --ink: #14151A;
+    --muted: #6B7280;
+    --grid: #E7E7E1;
+    --accent: #6666EE;
+    --accent-soft: rgba(102,102,238,0.12);
+    --mega: #E0923C;
+    --neutral: #C7CBD1;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--ink);
+    padding: 32px 20px 48px;
+  }
+
+  .wrap { max-width: 880px; margin: 0 auto; }
+
+  .title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 26px;
+    letter-spacing: -0.01em;
+  }
+
+  .subtitle { font-size: 14px; color: var(--muted); margin-top: 4px; }
+
+  .page-tabs { display: flex; gap: 24px; margin-top: 22px; border-bottom: 1px solid var(--grid); }
+  .page-tab {
+    background: none;
+    border: none;
+    padding: 10px 2px 12px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 14.5px;
+    color: var(--muted);
+    cursor: pointer;
+    position: relative;
+  }
+  .page-tab.active { color: var(--ink); }
+  .page-tab.active::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: -1px;
+    height: 2px;
+    background: var(--accent);
+    border-radius: 2px 2px 0 0;
+  }
+  .page-tab:hover:not(.active) { color: var(--ink); }
+  .page-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 24px 24px 20px;
+    box-shadow: 0 1px 2px rgba(20,21,26,0.04), 0 8px 24px rgba(20,21,26,0.05);
+    margin-top: 0;
+  }
+
+  .controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .tabs { display: flex; gap: 4px; background: var(--bg); padding: 4px; border-radius: 10px; flex-wrap: wrap; }
+
+  .tab-btn {
+    border: none;
+    cursor: pointer;
+    padding: 7px 13px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    background: transparent;
+    color: var(--muted);
+    transition: background .15s ease, color .15s ease;
+  }
+  .tab-btn.active { background: var(--ink); color: #fff; }
+  .tab-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .tab-btn:hover:not(.active) { color: var(--ink); }
+
+  .toggle-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--grid);
+    background: #fff;
+    border-radius: 999px;
+    padding: 5px 12px 5px 5px;
+    cursor: pointer;
+  }
+  .toggle-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .toggle-track {
+    width: 32px; height: 18px; border-radius: 999px;
+    background: var(--grid);
+    position: relative;
+    transition: background .15s ease;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .toggle-track.on { background: var(--mega); }
+  .toggle-thumb {
+    position: absolute; top: 2px; left: 2px;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: #fff;
+    transition: left .15s ease;
+    box-shadow: 0 1px 2px rgba(0,0,0,.2);
+  }
+  .toggle-track.on .toggle-thumb { left: 16px; }
+  .toggle-label { font-size: 13px; font-weight: 600; color: var(--ink); font-family: 'Inter', sans-serif; }
+
+  .insight { font-size: 13px; color: var(--muted); margin-bottom: 16px; line-height: 1.5; }
+  .insight strong.accent { color: var(--accent); }
+  .insight strong.ink { color: var(--ink); }
+
+  .chart-wrap { width: 100%; }
+  .chart-wrap svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart-wrap text { font-family: 'Inter', sans-serif; }
+  .chart-wrap svg * { pointer-events: none; }
+  .chart-wrap .bar-hit, .chart-wrap .line-hit { pointer-events: all; cursor: pointer; }
+
+  .grid-line { stroke: var(--grid); stroke-width: 1; }
+  .axis-tick { fill: var(--muted); font-size: 11px; }
+  .brand-label { fill: var(--ink); font-size: 12.5px; font-weight: 500; pointer-events: none; }
+  .value-label { fill: var(--ink); font-size: 11.5px; font-weight: 600; opacity: 0; transition: opacity .3s ease .15s; pointer-events: none; }
+
+  .bar-rect { transition: width .45s cubic-bezier(.4,0,.2,1); pointer-events: none; }
+  .bar-hit { fill: transparent; cursor: pointer; }
+  .bar-hit:hover + .bar-rect { filter: brightness(0.93); }
+
+  .ref-line { stroke: var(--accent); stroke-dasharray: 4 4; stroke-width: 1.5; opacity: 0; transition: opacity .3s ease; }
+  .ref-label { fill: var(--accent); font-size: 11px; font-weight: 600; opacity: 0; transition: opacity .3s ease; }
+
+  /* Growth line chart */
+  .grid-line-h { stroke: var(--grid); stroke-width: 1; }
+  .axis-tick-x { fill: var(--muted); font-size: 12px; font-weight: 500; }
+  .growth-area { fill: var(--accent); fill-opacity: 0.12; opacity: 0; transition: opacity .6s ease .3s; }
+  .growth-line { fill: none; stroke: var(--accent); stroke-width: 2.5; transition: stroke-dashoffset .9s cubic-bezier(.4,0,.2,1); }
+  .line-point { fill: var(--accent); stroke: var(--card); stroke-width: 2; opacity: 0; transition: opacity .35s ease .85s; }
+  .line-hit { fill: transparent; cursor: pointer; }
+  .point-value { fill: var(--ink); font-size: 12px; font-weight: 600; opacity: 0; transition: opacity .35s ease .95s; text-anchor: middle; }
+  .growth-badge { opacity: 0; transition: opacity .35s ease 1.05s; }
+  .growth-badge rect { fill: var(--accent-soft); }
+  .growth-badge text { fill: var(--accent); font-size: 11px; font-weight: 700; text-anchor: middle; }
+  #growthChartWrap.animated .growth-area,
+  #growthChartWrap.animated .line-point,
+  #growthChartWrap.animated .point-value,
+  #growthChartWrap.animated .growth-badge { opacity: 1; }
+
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px; font-size: 12px; color: var(--muted); }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+  .footnote { font-size: 11.5px; color: var(--muted); margin-top: 14px; line-height: 1.5; }
+
+  .tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: var(--ink);
+    color: #fff;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-family: 'Inter', sans-serif;
+    opacity: 0;
+    transform: translate(-50%, -100%);
+    transition: opacity .12s ease;
+    z-index: 10;
+    white-space: nowrap;
+  }
+  .tooltip.visible { opacity: 1; }
+  .tooltip .tt-value { font-weight: 700; }
+
+  @media (max-width: 560px) {
+    body { padding: 20px 12px 40px; }
+    .card { padding: 18px 16px 16px; }
+    .title { font-size: 22px; }
+    .page-tabs { gap: 16px; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="wrap">
+    <div class="header">
+      <div class="title">Bash social performance</div>
+      <div class="subtitle">Competitor benchmark (July 2026) &amp; audience growth (FY23–FY26)</div>
+    </div>
+
+    <div class="page-tabs">
+      <button class="page-tab" id="pageTabGrowth" data-page="growth">Bash audience growth</button>
+      <button class="page-tab active" id="pageTabCompetitors" data-page="competitors">Competitor benchmark</button>
+    </div>
+
+    <div class="card">
+      <div class="panel" id="panelCompetitors">
+        <div class="controls">
+          <div class="tabs" id="tabs"></div>
+
+          <button class="toggle-btn" id="toggleBtn" role="switch" aria-checked="false">
+            <span class="toggle-track" id="toggleTrack"><span class="toggle-thumb"></span></span>
+            <span class="toggle-label">Include Temu &amp; Shein</span>
+          </button>
+        </div>
+
+        <div class="insight" id="insight"></div>
+
+        <div class="chart-wrap" id="chartWrap"></div>
+
+        <div class="legend" id="legend"></div>
+      </div>
+
+      <div class="panel" id="panelGrowth" style="display:none">
+        <div class="controls">
+          <div class="tabs" id="growthTabs"></div>
+        </div>
+
+        <div class="insight" id="growthInsight"></div>
+
+        <div class="chart-wrap" id="growthChartWrap"></div>
+
+        <div class="legend" id="growthLegend"></div>
+      </div>
+    </div>
+
+    <div class="footnote" id="footnote">
+      Source: social competitor tracking, July 2026. Public follower/fan counts across Instagram, Facebook, X/Twitter and
+      TikTok. Foschini has no recorded X/Twitter following in this dataset (shown as 0).
+    </div>
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+
+<script>
+  var RAW = {
+    Instagram: {
+      Bash: 375071, Superbalist: 480000, Takealot: 348000, 'Checkers Sixty': 107000,
+      Sportscene: 1200000, '@home': 82300, Foschini: 559000, Shein: 118000,
+      'Temu official': 12900000, 'Mr Price': 1200000, 'The Fix': 805000
+    },
+    Facebook: {
+      Bash: 308097, Superbalist: 1300000, Takealot: 1200000, 'Checkers Sixty': 102000,
+      Sportscene: 3100000, '@home': 391000, Foschini: 953000, Shein: 37000000,
+      'Temu official': 11000000, 'Mr Price': 2900000, 'The Fix': 854000
+    },
+    'X/Twitter': {
+      Bash: 4876, Superbalist: 11420, Takealot: 244177, 'Checkers Sixty': 11049,
+      Sportscene: 120257, '@home': 16644, Foschini: 0, Shein: 778326,
+      'Temu official': 177982, 'Mr Price': 149882, 'The Fix': 10251
+    },
+    TikTok: {
+      Bash: 3011852, Superbalist: 20900, Takealot: 134300, 'Checkers Sixty': 317200,
+      Sportscene: 72800, '@home': 82300, Foschini: 714600, Shein: 11400000,
+      'Temu official': 4200000, 'Mr Price': 243600, 'The Fix': 742300
+    }
+  };
+
+  var BRANDS = ['Bash','Superbalist','Takealot','Checkers Sixty','Sportscene','@home','Foschini','Shein','Temu official','Mr Price','The Fix'];
+  var MEGA = ['Shein', 'Temu official'];
+  var PLATFORM_KEYS = ['Instagram', 'Facebook', 'X/Twitter', 'TikTok'];
+  var TABS = ['Total', 'TikTok', 'Instagram', 'Facebook', 'X/Twitter'];
+
+  var GROWTH_TABS = ['Total', 'TikTok', 'Instagram', 'Facebook', 'X', 'Threads'];
+
+  var GROWTH_DATES = ['30 April 2023', '30 April 2024', '30 April 2025', '30 April 2026'];
+  var GROWTH_LABELS = ['FY23', 'FY24', 'FY25', 'FY26'];
+
+  function buildSeries(values) {
+    return values.map(function (v, i) { return { label: GROWTH_LABELS[i], date: GROWTH_DATES[i], value: v }; });
+  }
+
+  var GROWTH_DATA = {
+    Total: buildSeries([65836, 221613, 1592277, 3511871]),
+    TikTok: buildSeries([0, 14110, 1190268, 2817689]),
+    Instagram: buildSeries([6576, 65122, 187273, 367011]),
+    Facebook: buildSeries([59010, 140418, 210268, 295991]),
+    X: buildSeries([250, 1963, 4468, 4780]),
+    Threads: buildSeries([0, 0, 12400, 26400])
+  };
+
+  var TOTALS = {};
+  BRANDS.forEach(function (b) {
+    var sum = 0;
+    PLATFORM_KEYS.forEach(function (p) { sum += (RAW[p][b] || 0); });
+    TOTALS[b] = sum;
+  });
+
+  var state = { page: 'competitors', platform: 'Total', includeMega: false, growthChannel: 'Total' };
+
+  function fmt(n) {
+    if (n >= 1000000) return (n / 1000000).toFixed(n >= 10000000 ? 0 : 1) + 'M';
+    if (n >= 1000) return (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'K';
+    return String(Math.round(n));
+  }
+
+  function fmtExact(n) { return Number(n).toLocaleString('en-US'); }
+
+  function escapeXml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function niceNumber(range, round) {
+    var exponent = Math.floor(Math.log(range) / Math.LN10);
+    var fraction = range / Math.pow(10, exponent);
+    var niceFraction;
+    if (round) {
+      if (fraction < 1.5) niceFraction = 1;
+      else if (fraction < 3) niceFraction = 2;
+      else if (fraction < 7) niceFraction = 5;
+      else niceFraction = 10;
+    } else {
+      if (fraction <= 1) niceFraction = 1;
+      else if (fraction <= 2) niceFraction = 2;
+      else if (fraction <= 5) niceFraction = 5;
+      else niceFraction = 10;
+    }
+    return niceFraction * Math.pow(10, exponent);
+  }
+
+  function niceTicks(min, max, tickCount) {
+    var range = niceNumber(Math.max(max - min, 1), false);
+    var spacing = niceNumber(range / (tickCount - 1), true);
+    var niceMax = Math.ceil(max / spacing) * spacing;
+    var ticks = [];
+    for (var v = 0; v <= niceMax + 1e-9; v += spacing) ticks.push(v);
+    return ticks;
+  }
+
+  function showTooltipAt(e, html) {
+    var tooltip = document.getElementById('tooltip');
+    tooltip.innerHTML = html;
+    tooltip.classList.add('visible');
+    positionTooltip(e);
+  }
+  function positionTooltip(e) {
+    var tooltip = document.getElementById('tooltip');
+    tooltip.style.left = e.clientX + 'px';
+    tooltip.style.top = (e.clientY - 10) + 'px';
+  }
+  function hideTooltip() {
+    document.getElementById('tooltip').classList.remove('visible');
+  }
+
+  /* ---------- Competitor benchmark panel ---------- */
+
+  function getRows() {
+    var src = state.platform === 'Total' ? TOTALS : RAW[state.platform];
+    var filtered = BRANDS.filter(function (b) { return state.includeMega || MEGA.indexOf(b) === -1; });
+    var rows = filtered.map(function (b) {
+      return { brand: b, value: src[b] || 0, isBash: b === 'Bash', isMega: MEGA.indexOf(b) !== -1 };
+    });
+    rows.sort(function (a, b) { return b.value - a.value; });
+    return rows;
+  }
+
+  function renderTabs() {
+    var el = document.getElementById('tabs');
+    el.innerHTML = TABS.map(function (t) {
+      return '<button class="tab-btn' + (t === state.platform ? ' active' : '') + '" data-platform="' + t + '">' + t + '</button>';
+    }).join('');
+    Array.prototype.forEach.call(el.querySelectorAll('.tab-btn'), function (btn) {
+      btn.addEventListener('click', function () {
+        state.platform = btn.getAttribute('data-platform');
+        renderTabs();
+        update();
+      });
+    });
+  }
+
+  function attachToggle() {
+    var btn = document.getElementById('toggleBtn');
+    btn.addEventListener('click', function () {
+      state.includeMega = !state.includeMega;
+      btn.setAttribute('aria-checked', String(state.includeMega));
+      document.getElementById('toggleTrack').classList.toggle('on', state.includeMega);
+      update();
+    });
+  }
+
+  function renderInsight(rows) {
+    var bash = rows.filter(function (r) { return r.isBash; })[0];
+    var bashValue = bash ? bash.value : 0;
+    var bashRank = rows.findIndex(function (r) { return r.isBash; }) + 1;
+    var leader = rows[0];
+    var leaderMultiple = (leader && bashValue > 0) ? leader.value / bashValue : 0;
+    var platformLabel = state.platform === 'Total' ? 'total audience' : state.platform;
+    var el = document.getElementById('insight');
+    if (bashRank === 1) {
+      el.innerHTML = '<strong class="accent">Bash leads</strong> this group on ' + platformLabel + ' at ' + fmtExact(bashValue) + ', across ' + rows.length + ' brands.';
+    } else {
+      el.innerHTML = 'Bash ranks <strong class="ink">#' + bashRank + ' of ' + rows.length + '</strong> on ' + platformLabel + '. ' +
+        escapeXml(leader.brand) + ' leads at ' + fmtExact(leader.value) + ' — ' + leaderMultiple.toFixed(1) + '× Bash\'s ' + fmtExact(bashValue) + '.';
+    }
+  }
+
+  function renderLegend() {
+    var el = document.getElementById('legend');
+    var html = '<div class="legend-item"><span class="legend-swatch" style="background:var(--accent)"></span><span>Bash</span></div>' +
+      '<div class="legend-item"><span class="legend-swatch" style="background:var(--neutral)"></span><span>Retail peers</span></div>';
+    if (state.includeMega) {
+      html += '<div class="legend-item"><span class="legend-swatch" style="background:var(--mega)"></span><span>Marketplace giants</span></div>';
+    }
+    el.innerHTML = html;
+  }
+
+  function renderChart(rows) {
+    var leftLabelWidth = 140;
+    var rightPad = 56;
+    var rowHeight = 40;
+    var barHeight = 22;
+    var topPad = 28;
+    var bottomPad = 30;
+    var W = Math.max(document.getElementById('chartWrap').clientWidth || 720, 300);
+    var plotLeft = leftLabelWidth;
+    var plotWidth = W - leftLabelWidth - rightPad;
+    var plotBottom = topPad + rows.length * rowHeight;
+    var H = plotBottom + bottomPad;
+
+    var dataMax = Math.max.apply(null, rows.map(function (r) { return r.value; }).concat([1]));
+    var ticks = niceTicks(0, dataMax, 5);
+    var domainMax = ticks[ticks.length - 1] || 1;
+
+    function xScale(v) { return plotLeft + (v / domainMax) * plotWidth; }
+
+    var bash = rows.filter(function (r) { return r.isBash; })[0];
+    var bashValue = bash ? bash.value : 0;
+
+    var gridSvg = ticks.map(function (t) {
+      var x = xScale(t);
+      return '<line class="grid-line" x1="' + x + '" y1="' + (topPad - 4) + '" x2="' + x + '" y2="' + plotBottom + '"></line>' +
+        '<text class="axis-tick" x="' + x + '" y="' + (plotBottom + 18) + '" text-anchor="middle">' + fmt(t) + '</text>';
+    }).join('');
+
+    var refSvg = '';
+    if (bashValue > 0) {
+      var rx = xScale(bashValue);
+      refSvg = '<line class="ref-line" x1="' + rx + '" y1="' + (topPad - 6) + '" x2="' + rx + '" y2="' + plotBottom + '"></line>' +
+        '<text class="ref-label" x="' + rx + '" y="' + (topPad - 12) + '" text-anchor="middle">Bash</text>';
+    }
+
+    var rowsSvg = rows.map(function (r, i) {
+      var y = topPad + i * rowHeight;
+      var barY = y + (rowHeight - barHeight) / 2;
+      var targetWidth = Math.max(xScale(r.value) - plotLeft, 0);
+      var fill = r.isBash ? 'var(--accent)' : (r.isMega ? 'var(--mega)' : 'var(--neutral)');
+      return '<text class="brand-label" x="' + (plotLeft - 8) + '" y="' + (barY + barHeight / 2 + 4) + '" text-anchor="end">' + escapeXml(r.brand) + '</text>' +
+        '<rect class="bar-hit" x="' + plotLeft + '" y="' + y + '" width="' + plotWidth + '" height="' + rowHeight + '" data-brand="' + escapeXml(r.brand) + '" data-value="' + r.value + '"></rect>' +
+        '<rect class="bar-rect" x="' + plotLeft + '" y="' + barY + '" width="0" height="' + barHeight + '" rx="4" fill="' + fill + '" data-target="' + targetWidth + '"></rect>' +
+        '<text class="value-label" x="' + (plotLeft + targetWidth + 8) + '" y="' + (barY + barHeight / 2 + 4) + '" text-anchor="start">' + fmt(r.value) + '</text>';
+    }).join('');
+
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Horizontal bar chart comparing social audience size">' +
+      '<g class="gridlines">' + gridSvg + '</g>' +
+      '<g class="rows">' + rowsSvg + '</g>' +
+      '<g class="refline-group">' + refSvg + '</g>' +
+      '</svg>';
+
+    var wrap = document.getElementById('chartWrap');
+    wrap.innerHTML = svg;
+
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        Array.prototype.forEach.call(wrap.querySelectorAll('.bar-rect'), function (rect) {
+          rect.setAttribute('width', rect.getAttribute('data-target'));
+        });
+        Array.prototype.forEach.call(wrap.querySelectorAll('.value-label'), function (el) { el.style.opacity = 1; });
+        var rl = wrap.querySelector('.ref-line'); if (rl) rl.style.opacity = 1;
+        var rlabel = wrap.querySelector('.ref-label'); if (rlabel) rlabel.style.opacity = 1;
+      });
+    });
+
+    Array.prototype.forEach.call(wrap.querySelectorAll('.bar-hit'), function (hit) {
+      hit.addEventListener('mouseenter', function (e) {
+        showTooltipAt(e, hit.getAttribute('data-brand') + ': <span class="tt-value">' + fmtExact(hit.getAttribute('data-value')) + '</span>');
+      });
+      hit.addEventListener('mousemove', positionTooltip);
+      hit.addEventListener('mouseleave', hideTooltip);
+    });
+  }
+
+  function update() {
+    var rows = getRows();
+    renderInsight(rows);
+    renderChart(rows);
+    renderLegend();
+  }
+
+  /* ---------- Audience growth panel ---------- */
+
+  function renderGrowthTabs() {
+    var el = document.getElementById('growthTabs');
+    el.innerHTML = GROWTH_TABS.map(function (t) {
+      return '<button class="tab-btn' + (t === state.growthChannel ? ' active' : '') + '" data-channel="' + t + '">' + t + '</button>';
+    }).join('');
+    Array.prototype.forEach.call(el.querySelectorAll('.tab-btn'), function (btn) {
+      btn.addEventListener('click', function () {
+        state.growthChannel = btn.getAttribute('data-channel');
+        renderGrowthTabs();
+        renderFootnote();
+        updateGrowth();
+      });
+    });
+  }
+
+  function computeGrowthInsightHtml(seriesKey) {
+    var data = GROWTH_DATA[seriesKey];
+    var last = data[data.length - 1];
+    var firstIdx = -1;
+    for (var i = 0; i < data.length; i++) { if (data[i].value > 0) { firstIdx = i; break; } }
+    var isTotal = seriesKey === 'Total';
+    var channelLabel = isTotal ? 'total social audience' : seriesKey + ' audience';
+    var channelPhrase = isTotal ? channelLabel : 'on ' + seriesKey;
+
+    if (firstIdx === -1) {
+      return 'No recorded ' + channelLabel + ' in this period.';
+    }
+    var first = data[firstIdx];
+    if (first.value === last.value) {
+      return 'Bash launched ' + channelPhrase + ' in ' + first.label + ' with ' + fmtExact(first.value) + ' followers.';
+    }
+    var multiple = last.value / first.value;
+    if (firstIdx === 0) {
+      return 'Bash\'s ' + channelLabel + ' grew <strong class="accent">' + multiple.toFixed(1) + '×</strong> from ' +
+        first.label + ' to ' + last.label + ' — from ' + fmtExact(first.value) + ' to ' + fmtExact(last.value) + '.';
+    }
+    return 'Bash launched ' + channelPhrase + ' in ' + first.label + ' and grew <strong class="accent">' + multiple.toFixed(1) + '×</strong> to ' +
+      fmtExact(last.value) + ' by ' + last.label + '.';
+  }
+
+  function renderGrowthInsight() {
+    document.getElementById('growthInsight').innerHTML = computeGrowthInsightHtml(state.growthChannel);
+  }
+
+  function renderGrowthLegend() {
+    var el = document.getElementById('growthLegend');
+    var label = state.growthChannel === 'Total' ? 'Total social audience (Bash)' : state.growthChannel + ' audience (Bash)';
+    el.innerHTML = '<div class="legend-item"><span class="legend-swatch" style="background:var(--accent)"></span><span>' + label + '</span></div>';
+  }
+
+  function renderGrowthChart() {
+    var data = GROWTH_DATA[state.growthChannel];
+    var wrap = document.getElementById('growthChartWrap');
+    wrap.classList.remove('animated');
+
+    var leftPad = 54, rightPad = 24, topPad = 44, bottomPad = 34;
+    var W = Math.max(wrap.clientWidth || 720, 300);
+    var H = 320;
+    var plotLeft = leftPad, plotRight = W - rightPad, plotTop = topPad, plotBottom = H - bottomPad;
+    var plotWidth = plotRight - plotLeft, plotHeight = plotBottom - plotTop;
+
+    var dataMax = Math.max.apply(null, data.map(function (d) { return d.value; }).concat([1]));
+    var ticks = niceTicks(0, dataMax, 5);
+    var domainMax = ticks[ticks.length - 1] || 1;
+
+    function xAt(i) { return plotLeft + (i / (data.length - 1)) * plotWidth; }
+    function yAt(v) { return plotBottom - (v / domainMax) * plotHeight; }
+
+    var gridSvg = ticks.map(function (t) {
+      var y = yAt(t);
+      return '<line class="grid-line-h" x1="' + plotLeft + '" y1="' + y + '" x2="' + plotRight + '" y2="' + y + '"></line>' +
+        '<text class="axis-tick" x="' + (plotLeft - 8) + '" y="' + (y + 4) + '" text-anchor="end">' + fmt(t) + '</text>';
+    }).join('');
+
+    var points = data.map(function (d, i) { return { x: xAt(i), y: yAt(d.value), d: d }; });
+
+    var areaPath = 'M ' + points[0].x + ' ' + plotBottom + ' ' +
+      points.map(function (p) { return 'L ' + p.x + ' ' + p.y; }).join(' ') +
+      ' L ' + points[points.length - 1].x + ' ' + plotBottom + ' Z';
+
+    var linePath = 'M ' + points.map(function (p) { return p.x + ' ' + p.y; }).join(' L ');
+
+    var xLabelsSvg = data.map(function (d, i) {
+      return '<text class="axis-tick-x" x="' + xAt(i) + '" y="' + (plotBottom + 24) + '" text-anchor="middle">' + d.label + '</text>';
+    }).join('');
+
+    var valueLabelsSvg = points.map(function (p) {
+      return '<text class="point-value" x="' + p.x + '" y="' + (p.y - 14) + '">' + fmt(p.d.value) + '</text>';
+    }).join('');
+
+    var badgesSvg = '';
+    for (var i = 1; i < data.length; i++) {
+      var prev = data[i - 1], cur = data[i];
+      var label;
+      if (prev.value === 0) {
+        label = cur.value === 0 ? null : 'New';
+      } else {
+        var growth = ((cur.value - prev.value) / prev.value) * 100;
+        label = (growth >= 0 ? '+' : '') + Math.round(growth) + '%';
+      }
+      if (!label) continue;
+      var midX = (xAt(i - 1) + xAt(i)) / 2;
+      var midY = (yAt(prev.value) + yAt(cur.value)) / 2;
+      var bw = 16 + label.length * 6.5;
+      badgesSvg += '<g class="growth-badge" transform="translate(' + midX + ',' + (midY - 24) + ')">' +
+        '<rect x="' + (-bw / 2) + '" y="-10" width="' + bw + '" height="20" rx="10"></rect>' +
+        '<text x="0" y="4">' + label + '</text>' +
+        '</g>';
+    }
+
+    var pointsSvg = points.map(function (p) {
+      return '<circle class="line-hit" cx="' + p.x + '" cy="' + p.y + '" r="16" data-date="' + escapeXml(p.d.date) + '" data-value="' + p.d.value + '"></circle>' +
+        '<circle class="line-point" cx="' + p.x + '" cy="' + p.y + '" r="5"></circle>';
+    }).join('');
+
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Line chart showing Bash ' + escapeXml(state.growthChannel) + ' audience growth from FY23 to FY26">' +
+      '<g class="gridlines">' + gridSvg + '</g>' +
+      '<path class="growth-area" d="' + areaPath + '"></path>' +
+      '<path class="growth-line" d="' + linePath + '"></path>' +
+      '<g class="badges">' + badgesSvg + '</g>' +
+      '<g class="value-labels">' + valueLabelsSvg + '</g>' +
+      '<g class="x-labels">' + xLabelsSvg + '</g>' +
+      '<g class="points">' + pointsSvg + '</g>' +
+      '</svg>';
+
+    wrap.innerHTML = svg;
+
+    var lineEl = wrap.querySelector('.growth-line');
+    var len = lineEl.getTotalLength();
+    lineEl.style.strokeDasharray = len + ' ' + len;
+    lineEl.style.strokeDashoffset = len;
+
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        lineEl.style.strokeDashoffset = '0';
+        wrap.classList.add('animated');
+      });
+    });
+
+    Array.prototype.forEach.call(wrap.querySelectorAll('.line-hit'), function (hit) {
+      hit.addEventListener('mouseenter', function (e) {
+        showTooltipAt(e, hit.getAttribute('data-date') + ': <span class="tt-value">' + fmtExact(hit.getAttribute('data-value')) + '</span>');
+      });
+      hit.addEventListener('mousemove', positionTooltip);
+      hit.addEventListener('mouseleave', hideTooltip);
+    });
+  }
+
+  function updateGrowth() {
+    renderGrowthInsight();
+    renderGrowthChart();
+    renderGrowthLegend();
+  }
+
+  /* ---------- Page-level navigation ---------- */
+
+  function renderFootnote() {
+    var el = document.getElementById('footnote');
+    if (state.page === 'growth') {
+      var text = 'Source: Bash social audience tracking, FY2023–FY2026 (fiscal year ending 30 April), by channel (Instagram, Facebook, X, TikTok, Threads).';
+      if (state.growthChannel === 'Total') {
+        text += ' Note: the FY2025 total appears to exclude Threads (12,400 tracked that year), while the FY2026 total does include Threads (26,400) — worth confirming with the source tracker.';
+      }
+      el.innerHTML = text;
+    } else {
+      el.innerHTML = 'Source: social competitor tracking, July 2026. Public follower/fan counts across Instagram, Facebook, X/Twitter and TikTok. Foschini has no recorded X/Twitter following in this dataset (shown as 0).';
+    }
+  }
+
+  function switchPage(page) {
+    if (state.page === page) return;
+    state.page = page;
+    document.getElementById('pageTabCompetitors').classList.toggle('active', page === 'competitors');
+    document.getElementById('pageTabGrowth').classList.toggle('active', page === 'growth');
+    document.getElementById('panelCompetitors').style.display = page === 'competitors' ? '' : 'none';
+    document.getElementById('panelGrowth').style.display = page === 'growth' ? '' : 'none';
+    hideTooltip();
+    renderFootnote();
+    if (page === 'growth') {
+      renderGrowthTabs();
+      updateGrowth();
+    } else {
+      update();
+    }
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.page-tab'), function (btn) {
+    btn.addEventListener('click', function () { switchPage(btn.getAttribute('data-page')); });
+  });
+
+  renderTabs();
+  attachToggle();
+  update();
+
+  var resizeTimer = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      if (state.page === 'growth') renderGrowthChart();
+      else update();
+    }, 150);
+  });
+</script>
+
+
+</body>
+</html>
